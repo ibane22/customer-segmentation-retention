@@ -2,18 +2,38 @@
 # Part 3: Logistic Regression for Customer Retention
 # ============================================================
 
-source("01_data_preparation_pca_clustering.R")
-
 library(tidyverse)
 library(tidymodels)
 library(yardstick)
-library(rsample)
 library(car)
+
+# Load the prepared training and testing data
+source("~/customer-segmentation-retention/02_pca_and_clustering.R")
 
 
 # ============================================================
 # 1. Prepare modeling data
 # ============================================================
+
+training_model_data <- training_data |>
+  mutate(
+    retained = factor(
+      retained,
+      levels = c(0, 1),
+      labels = c("no", "yes")
+    ),
+    cluster = factor(cluster)
+  )
+
+testing_model_data <- testing_data |>
+  mutate(
+    retained = factor(
+      retained,
+      levels = c(0, 1),
+      labels = c("no", "yes")
+    ),
+    cluster = factor(cluster)
+  )
 
 model_data <- customer_pca |>
   mutate(
@@ -27,23 +47,7 @@ model_data <- customer_pca |>
 
 
 # ============================================================
-# 2. Split into training and testing data
-# ============================================================
-
-set.seed(123)
-
-data_split <- initial_split(
-  model_data,
-  prop = 0.80,
-  strata = retained
-)
-
-training_data <- training(data_split)
-testing_data <- testing(data_split)
-
-
-# ============================================================
-# 3. Fit comparison models
+# 2. Fit logistic regression models
 # ============================================================
 
 # Model 1: Original behavioral variables
@@ -54,46 +58,46 @@ model_behavior <- glm(
     log1p(avg_basket) +
     log1p(product_diversity) +
     log1p(category_count),
-  data = training_data,
+  data = training_model_data,
   family = binomial
 )
 
 # Model 2: PCA scores
 model_pca <- glm(
   retained ~ PC1 + PC2 + PC3,
-  data = training_data,
+  data = training_model_data,
   family = binomial
 )
 
 # Model 3: PCA scores plus clusters
 model_pca_cluster <- glm(
   retained ~ PC1 + PC2 + PC3 + cluster,
-  data = training_data,
+  data = training_model_data,
   family = binomial
 )
 
-# Use PCA plus clusters as the final model
-model_final <- model_pca_cluster
+# Final model: PCA-only model
+model_final <- model_pca
 
 
 # ============================================================
-# 4. Model summaries
+# 3. View model summaries
 # ============================================================
 
 summary(model_behavior)
 summary(model_pca)
-summary(model_final)
+summary(model_pca_cluster)
 
 
 # ============================================================
-# 5. Create predictions
+# 4. Create test-set predictions
 # ============================================================
 
-behavior_predictions <- testing_data |>
+behavior_predictions <- testing_model_data |>
   mutate(
     predicted_probability = predict(
       model_behavior,
-      newdata = testing_data,
+      newdata = testing_model_data,
       type = "response"
     ),
     predicted_class = factor(
@@ -106,11 +110,11 @@ behavior_predictions <- testing_data |>
     )
   )
 
-pca_predictions <- testing_data |>
+pca_predictions <- testing_model_data |>
   mutate(
     predicted_probability = predict(
       model_pca,
-      newdata = testing_data,
+      newdata = testing_model_data,
       type = "response"
     ),
     predicted_class = factor(
@@ -123,11 +127,29 @@ pca_predictions <- testing_data |>
     )
   )
 
-testing_predictions <- testing_data |>
+pca_cluster_predictions <- testing_model_data |>
+  mutate(
+    predicted_probability = predict(
+      model_pca_cluster,
+      newdata = testing_model_data,
+      type = "response"
+    ),
+    predicted_class = factor(
+      if_else(
+        predicted_probability >= 0.50,
+        "yes",
+        "no"
+      ),
+      levels = c("no", "yes")
+    )
+  )
+
+# Predictions from the selected final PCA-only model
+testing_predictions <- testing_model_data |>
   mutate(
     predicted_probability = predict(
       model_final,
-      newdata = testing_data,
+      newdata = testing_model_data,
       type = "response"
     ),
     predicted_class = factor(
@@ -142,7 +164,7 @@ testing_predictions <- testing_data |>
 
 
 # ============================================================
-# 6. Compare ROC-AUC
+# 5. Compare ROC-AUC
 # ============================================================
 
 model_auc_results <- tibble(
@@ -151,6 +173,7 @@ model_auc_results <- tibble(
     "PCA scores",
     "PCA scores plus clusters"
   ),
+  
   roc_auc = c(
     roc_auc(
       behavior_predictions,
@@ -167,7 +190,7 @@ model_auc_results <- tibble(
     )$.estimate,
     
     roc_auc(
-      testing_predictions,
+      pca_cluster_predictions,
       truth = retained,
       predicted_probability,
       event_level = "second"
@@ -179,56 +202,53 @@ print(model_auc_results)
 
 
 # ============================================================
-# 7. Evaluate the final model
+# 6. Evaluate the final PCA model
 # ============================================================
 
-print(
-  conf_mat(
-    testing_predictions,
-    truth = retained,
-    estimate = predicted_class
-  )
+final_confusion_matrix <- conf_mat(
+  testing_predictions,
+  truth = retained,
+  estimate = predicted_class
 )
 
-print(
-  sens(
-    testing_predictions,
-    truth = retained,
-    estimate = predicted_class,
-    event_level = "second"
-  )
+print(final_confusion_matrix)
+
+final_sensitivity <- sens(
+  testing_predictions,
+  truth = retained,
+  estimate = predicted_class,
+  event_level = "second"
 )
 
-print(
-  spec(
-    testing_predictions,
-    truth = retained,
-    estimate = predicted_class,
-    event_level = "second"
-  )
+final_specificity <- spec(
+  testing_predictions,
+  truth = retained,
+  estimate = predicted_class,
+  event_level = "second"
 )
 
-print(
-  ppv(
-    testing_predictions,
-    truth = retained,
-    estimate = predicted_class,
-    event_level = "second"
-  )
+final_precision <- ppv(
+  testing_predictions,
+  truth = retained,
+  estimate = predicted_class,
+  event_level = "second"
 )
 
-print(
-  roc_auc(
-    testing_predictions,
-    truth = retained,
-    predicted_probability,
-    event_level = "second"
-  )
+final_auc <- roc_auc(
+  testing_predictions,
+  truth = retained,
+  predicted_probability,
+  event_level = "second"
 )
+
+print(final_sensitivity)
+print(final_specificity)
+print(final_precision)
+print(final_auc)
 
 
 # ============================================================
-# 8. ROC curve
+# 7. ROC curve
 # ============================================================
 
 roc_plot <- testing_predictions |>
@@ -239,7 +259,7 @@ roc_plot <- testing_predictions |>
   ) |>
   autoplot() +
   labs(
-    title = "ROC Curve for Customer Retention Model"
+    title = "ROC Curve for PCA Retention Model"
   ) +
   theme_minimal()
 
@@ -247,17 +267,24 @@ print(roc_plot)
 
 
 # ============================================================
-# 9. Calibration plot
+# 8. Calibration plot
 # ============================================================
 
 calibration_data <- testing_predictions |>
   mutate(
-    probability_group = ntile(predicted_probability, 10)
+    probability_group = ntile(
+      predicted_probability,
+      10
+    )
   ) |>
   group_by(probability_group) |>
   summarise(
-    mean_predicted = mean(predicted_probability),
-    actual_return_rate = mean(retained == "yes"),
+    mean_predicted = mean(
+      predicted_probability
+    ),
+    actual_return_rate = mean(
+      retained == "yes"
+    ),
     customers = n(),
     .groups = "drop"
   )
@@ -279,7 +306,7 @@ calibration_plot <- calibration_data |>
     linetype = "dashed"
   ) +
   labs(
-    title = "Calibration Plot for Customer Retention",
+    title = "Calibration Plot for PCA Retention Model",
     x = "Mean Predicted Probability",
     y = "Actual Return Rate"
   ) +
@@ -289,15 +316,18 @@ print(calibration_plot)
 
 
 # ============================================================
-# 10. Evaluate model by segment
+# 9. Evaluate predictions by marketing segment
 # ============================================================
 
 segment_results <- testing_predictions |>
   group_by(cluster) |>
   summarise(
     customers = n(),
-    actual_return_rate = mean(retained == "yes"),
-    average_predicted_probability = mean(predicted_probability),
+    actual_return_rate = mean(
+      retained == "yes"
+    ),
+    average_predicted_probability =
+      mean(predicted_probability),
     .groups = "drop"
   )
 
@@ -305,27 +335,35 @@ print(segment_results, width = Inf)
 
 
 # ============================================================
-# 11. Check multicollinearity
+# 10. Check multicollinearity
 # ============================================================
 
-# Original behavioral model
-behavior_vif <- car::vif(model_behavior)
+behavior_vif <- car::vif(
+  model_behavior
+)
+
+final_vif <- car::vif(
+  model_final
+)
 
 print("VIF values for original behavioral model:")
 print(behavior_vif)
 
-# Final PCA-plus-cluster model
-final_gvif <- car::vif(model_final)
-
-print("GVIF values for final PCA-plus-cluster model:")
-print(final_gvif)
+print("VIF values for final PCA model:")
+print(final_vif)
 
 
 # ============================================================
-# 12. Compare probability cutoffs
+# 11. Compare probability cutoffs
 # ============================================================
 
-cutoffs <- c(0.50, 0.60, 0.70, 0.80, 0.90)
+cutoffs <- c(
+  0.50,
+  0.60,
+  0.70,
+  0.80,
+  0.90
+)
 
 cutoff_results <- purrr::map_dfr(
   cutoffs,

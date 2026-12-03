@@ -115,19 +115,25 @@ window.Quarto = {
    
   <ul>
   <li><a href="#executive-summary" id="toc-executive-summary" class="nav-link active" data-scroll-target="#executive-summary">1. Executive Summary</a></li>
-  <li><a href="#marketing-strategy-and-budget-allocation" id="toc-marketing-strategy-and-budget-allocation" class="nav-link" data-scroll-target="#marketing-strategy-and-budget-allocation">2. Marketing Strategy and Budget Allocation</a></li>
+  <li><a href="#marketing-strategy-and-1-million-budget-allocation" id="toc-marketing-strategy-and-1-million-budget-allocation" class="nav-link" data-scroll-target="#marketing-strategy-and-1-million-budget-allocation">2. Marketing Strategy and $1 Million Budget Allocation</a>
+  <ul class="collapse">
+  <li><a href="#lapsed-low-value-customers" id="toc-lapsed-low-value-customers" class="nav-link" data-scroll-target="#lapsed-low-value-customers">Lapsed low-value customers</a></li>
+  <li><a href="#growth-potential-customers" id="toc-growth-potential-customers" class="nav-link" data-scroll-target="#growth-potential-customers">Growth-potential customers</a></li>
+  <li><a href="#high-value-loyal-customers" id="toc-high-value-loyal-customers" class="nav-link" data-scroll-target="#high-value-loyal-customers">High-value loyal customers</a></li>
+  </ul></li>
   <li><a href="#data-and-customer-level-feature-construction" id="toc-data-and-customer-level-feature-construction" class="nav-link" data-scroll-target="#data-and-customer-level-feature-construction">3. Data and Customer-Level Feature Construction</a></li>
   <li><a href="#pca-and-interpretation-of-customer-behavior-dimensions" id="toc-pca-and-interpretation-of-customer-behavior-dimensions" class="nav-link" data-scroll-target="#pca-and-interpretation-of-customer-behavior-dimensions">4. PCA and Interpretation of Customer-Behavior Dimensions</a></li>
   <li><a href="#k-means-clustering-and-selection-of-k" id="toc-k-means-clustering-and-selection-of-k" class="nav-link" data-scroll-target="#k-means-clustering-and-selection-of-k">5. K-Means Clustering and Selection of <code>k</code></a></li>
   <li><a href="#from-clusters-to-meaningful-business-segments" id="toc-from-clusters-to-meaningful-business-segments" class="nav-link" data-scroll-target="#from-clusters-to-meaningful-business-segments">6. From Clusters to Meaningful Business Segments</a>
   <ul class="collapse">
-  <li><a href="#high-value-loyal-customers" id="toc-high-value-loyal-customers" class="nav-link" data-scroll-target="#high-value-loyal-customers">High-value loyal customers</a></li>
-  <li><a href="#lapsed-low-value-customers" id="toc-lapsed-low-value-customers" class="nav-link" data-scroll-target="#lapsed-low-value-customers">Lapsed low-value customers</a></li>
-  <li><a href="#moderate-value-growth-customers" id="toc-moderate-value-growth-customers" class="nav-link" data-scroll-target="#moderate-value-growth-customers">Moderate-value growth customers</a></li>
+  <li><a href="#lapsed-low-value-customers-1" id="toc-lapsed-low-value-customers-1" class="nav-link" data-scroll-target="#lapsed-low-value-customers-1">Lapsed low-value customers</a></li>
+  <li><a href="#growth-potential-customers-1" id="toc-growth-potential-customers-1" class="nav-link" data-scroll-target="#growth-potential-customers-1">Growth-potential customers</a></li>
+  <li><a href="#high-value-loyal-customers-1" id="toc-high-value-loyal-customers-1" class="nav-link" data-scroll-target="#high-value-loyal-customers-1">High-value loyal customers</a></li>
   </ul></li>
   <li><a href="#logistic-regression-for-future-return" id="toc-logistic-regression-for-future-return" class="nav-link" data-scroll-target="#logistic-regression-for-future-return">7. Logistic Regression for Future Return</a>
   <ul class="collapse">
-  <li><a href="#model-performance-by-segment" id="toc-model-performance-by-segment" class="nav-link" data-scroll-target="#model-performance-by-segment">Model Performance by Segment</a></li>
+  <li><a href="#probability-cutoffs" id="toc-probability-cutoffs" class="nav-link" data-scroll-target="#probability-cutoffs">Probability Cutoffs</a></li>
+  <li><a href="#performance-by-segment" id="toc-performance-by-segment" class="nav-link" data-scroll-target="#performance-by-segment">Performance by Segment</a></li>
   <li><a href="#multicollinearity" id="toc-multicollinearity" class="nav-link" data-scroll-target="#multicollinearity">Multicollinearity</a></li>
   </ul></li>
   <li><a href="#limitations-and-experiment-design" id="toc-limitations-and-experiment-design" class="nav-link" data-scroll-target="#limitations-and-experiment-design">8. Limitations and Experiment Design</a></li>
@@ -173,96 +179,84 @@ window.Quarto = {
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(car)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(scales)</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Prevent plots and printed output from appearing during setup</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the full analysis without displaying intermediate output</span></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(grDevices<span class="sc">::</span><span class="fu">pdf</span>(<span class="cn">NULL</span>))</span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">capture.output</span>(</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">source</span>(</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"01_data_preparation_pca_clustering.R"</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">print.eval =</span> <span class="cn">FALSE</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">capture.output</span>(</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">source</span>(</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"03_logistic_regression.R"</span>,</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">print.eval =</span> <span class="cn">FALSE</span></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">capture.output</span>(</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">source</span>(</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">"04_budget_allocation.R"</span>,</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">print.eval =</span> <span class="cn">FALSE</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(grDevices<span class="sc">::</span><span class="fu">dev.off</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"04_budget_allocation.R"</span>,</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">echo =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">print.eval =</span> <span class="cn">FALSE</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(grDevices<span class="sc">::</span><span class="fu">dev.off</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <section id="executive-summary" class="level1">
 <h1>1. Executive Summary</h1>
-<p>This project analyzes household shopping behavior using the Complete Journey grocery dataset. The goal is to identify valuable customers, customers with growth potential, and customers for whom expensive marketing is unlikely to be worthwhile.</p>
-<p>The analysis uses:</p>
+<p>This project analyzes household shopping behavior using the Complete Journey grocery dataset. The objective is to identify lapsed low-value customers, growth-potential customers, and high-value loyal customers.</p>
+<p>The unit of analysis is one household. Customer behavior from January 1 through September 30, 2017 was used to predict whether a household returned during the holdout period from October 1 through December 31, 2017.</p>
+<p>The final predictive model used the first three principal components and achieved a test-set ROC-AUC of approximately 0.921.</p>
+<p>The recommended $1,000,000 marketing allocation is:</p>
 <ul>
-<li>January 1 through September 30, 2017 as the feature period.</li>
-<li>October 1 through December 31, 2017 as the holdout period.</li>
-<li>One household as the unit of analysis.</li>
-<li>Whether the household returned during the holdout period as the outcome.</li>
+<li>$100,000 for lapsed low-value customers</li>
+<li>$550,000 for growth-potential customers</li>
+<li>$350,000 for high-value loyal customers</li>
 </ul>
-<p>Three customer segments were identified:</p>
-<ul>
-<li>High-value loyal customers</li>
-<li>Lapsed low-value customers</li>
-<li>Moderate-value growth customers</li>
-</ul>
-<p>The final PCA-plus-cluster logistic regression model had a ROC-AUC of approximately 0.876. The model was reasonably calibrated and showed acceptable multicollinearity after PCA transformation.</p>
-<p>The recommended $1,000,000 marketing allocation gives the largest amount to moderate-value growth customers because they have meaningful historical value and room for increased engagement.</p>
 </section>
-<section id="marketing-strategy-and-budget-allocation" class="level1">
-<h1>2. Marketing Strategy and Budget Allocation</h1>
-<div class="cell" data-tbl-cap="Recommended $1 million marketing allocation">
+<section id="marketing-strategy-and-1-million-budget-allocation" class="level1">
+<h1>2. Marketing Strategy and $1 Million Budget Allocation</h1>
+<div class="cell" data-tbl-cap="Recommended marketing budget allocation">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>budget_report <span class="ot">&lt;-</span> budget_table <span class="sc">|&gt;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Predicted return rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(average_predicted_return, <span class="dv">3</span>),</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of budget</span><span class="st">`</span> <span class="ot">=</span> scales<span class="sc">::</span><span class="fu">percent</span>(percent_budget),</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Allocation =</span> scales<span class="sc">::</span><span class="fu">dollar</span>(allocation),</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">Justification =</span> <span class="fu">case_when</span>(</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(segment, <span class="st">"High-value"</span>) <span class="sc">~</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Protect valuable relationships, but avoid excessive discounts because these customers are already highly likely to return."</span>,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(segment, <span class="st">"Lapsed"</span>) <span class="sc">~</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Use inexpensive automated reminders and limited win-back tests because historical value and return probability are low."</span>,</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(segment, <span class="st">"Moderate"</span>) <span class="sc">~</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Invest in promotions and cross-selling because this group has meaningful value and the greatest opportunity for growth."</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">Segment =</span> segment,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">Customers =</span> customers,</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Predicted return rate</span><span class="st">`</span>,</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Value measure</span><span class="st">`</span> <span class="ot">=</span> value_measure,</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Marketing action</span><span class="st">`</span> <span class="ot">=</span> marketing_action,</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    Allocation,</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of budget</span><span class="st">`</span>,</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    Justification</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(budget_report)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Predicted return rate</span><span class="st">`</span> <span class="ot">=</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">round</span>(average_predicted_return, <span class="dv">3</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of budget</span><span class="st">`</span> <span class="ot">=</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>      scales<span class="sc">::</span><span class="fu">percent</span>(percent_budget),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">Allocation =</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>      scales<span class="sc">::</span><span class="fu">dollar</span>(allocation),</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">Justification =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>      segment <span class="sc">==</span> <span class="st">"Lapsed low-value customers"</span> <span class="sc">~</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Use low-cost communication because this group has low historical value and the lowest return rate."</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>      segment <span class="sc">==</span> <span class="st">"Growth-potential customers"</span> <span class="sc">~</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Give this group the largest allocation because it has meaningful value and room to grow."</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>      segment <span class="sc">==</span> <span class="st">"High-value loyal customers"</span> <span class="sc">~</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Protect profitable relationships, but avoid excessive spending because these customers are already likely to return."</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">Segment =</span> segment,</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">Customers =</span> customers,</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Predicted return rate</span><span class="st">`</span>,</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Value measure</span><span class="st">`</span> <span class="ot">=</span> value_measure,</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Marketing action</span><span class="st">`</span> <span class="ot">=</span> marketing_action,</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    Allocation,</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of budget</span><span class="st">`</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    Justification</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(budget_report)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Recommended $1 million marketing allocation</caption>
+<caption>Recommended marketing budget allocation</caption>
 <colgroup>
 <col style="width: 9%">
 <col style="width: 3%">
-<col style="width: 7%">
 <col style="width: 8%">
-<col style="width: 16%">
-<col style="width: 3%">
+<col style="width: 8%">
+<col style="width: 17%">
+<col style="width: 4%">
 <col style="width: 6%">
-<col style="width: 43%">
+<col style="width: 42%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -278,47 +272,69 @@ window.Quarto = {
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">High-value loyal customers</td>
-<td style="text-align: right;">1197</td>
-<td style="text-align: right;">0.992</td>
-<td style="text-align: left;">$1,961 median spending</td>
-<td style="text-align: left;">Loyalty rewards and personalized offers</td>
-<td style="text-align: left;">$350,000</td>
-<td style="text-align: left;">35%</td>
-<td style="text-align: left;">Protect valuable relationships, but avoid excessive discounts because these customers are already highly likely to return.</td>
-</tr>
-<tr class="even">
 <td style="text-align: left;">Lapsed low-value customers</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">0.737</td>
-<td style="text-align: left;">$77.80 median spending</td>
+<td style="text-align: right;">296</td>
+<td style="text-align: right;">0.758</td>
+<td style="text-align: left;">$101 median spending</td>
 <td style="text-align: left;">Low-cost reminders and limited win-back tests</td>
 <td style="text-align: left;">$100,000</td>
 <td style="text-align: left;">10%</td>
-<td style="text-align: left;">Use inexpensive automated reminders and limited win-back tests because historical value and return probability are low.</td>
+<td style="text-align: left;">Use low-cost communication because this group has low historical value and the lowest return rate.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Growth-potential customers</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">0.948</td>
-<td style="text-align: left;">$460 median spending</td>
+<td style="text-align: right;">1081</td>
+<td style="text-align: right;">0.951</td>
+<td style="text-align: left;">$555 median spending</td>
 <td style="text-align: left;">Promotions, recommendations, and cross-selling</td>
 <td style="text-align: left;">$550,000</td>
 <td style="text-align: left;">55%</td>
-<td style="text-align: left;">NA</td>
+<td style="text-align: left;">Give this group the largest allocation because it has meaningful value and room to grow.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">High-value loyal customers</td>
+<td style="text-align: right;">1069</td>
+<td style="text-align: right;">0.984</td>
+<td style="text-align: left;">$1,923 median spending</td>
+<td style="text-align: left;">Loyalty rewards and personalized offers</td>
+<td style="text-align: left;">$350,000</td>
+<td style="text-align: left;">35%</td>
+<td style="text-align: left;">Protect profitable relationships, but avoid excessive spending because these customers are already likely to return.</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>The budget is not divided equally because the segments differ in customer value, shopping activity, recency, and expected marketing opportunity.</p>
-<p>The high-value loyal group receives $350,000. These customers have a median historical spending level of approximately $1,961 and a predicted return rate of approximately 99.2%. They should receive loyalty rewards and personalized offers, but they do not receive the largest allocation because they are already very likely to return.</p>
-<p>The moderate-value growth group receives $550,000. These customers have a median spending level of approximately $460 and a predicted return rate of approximately 94.8%. They have meaningful value but more room to increase frequency, basket size, and product breadth. This makes them the primary growth opportunity.</p>
-<p>The lapsed low-value group receives $100,000. These customers have the lowest historical spending and the lowest predicted return rate. Expensive marketing may not be profitable, so this group should receive low-cost reminders and limited win-back experiments.</p>
+<p>The budget is not divided equally because the segments differ in historical spending, purchase frequency, recency, return probability, and opportunity for growth.</p>
+<section id="lapsed-low-value-customers" class="level2">
+<h2 class="anchored" data-anchor-id="lapsed-low-value-customers">Lapsed low-value customers</h2>
+<p>This group receives $100,000. These customers have low spending, low frequency, high recency, and the lowest observed return rate. Expensive marketing may not be profitable for this group.</p>
+<p>Recommended actions include:</p>
+<ul>
+<li>Automated reminders</li>
+<li>Low-cost email or mobile offers</li>
+<li>Limited win-back experiments</li>
+</ul>
+</section>
+<section id="growth-potential-customers" class="level2">
+<h2 class="anchored" data-anchor-id="growth-potential-customers">Growth-potential customers</h2>
+<p>This group receives $550,000. These customers have meaningful spending and engagement but still have room to increase purchase frequency, basket size, and product diversity.</p>
+<p>Recommended actions include:</p>
+<ul>
+<li>Personalized promotions</li>
+<li>Product recommendations</li>
+<li>Cross-selling</li>
+<li>Offers designed to increase purchase frequency</li>
+</ul>
+</section>
+<section id="high-value-loyal-customers" class="level2">
+<h2 class="anchored" data-anchor-id="high-value-loyal-customers">High-value loyal customers</h2>
+<p>This group receives $350,000. These customers have the highest spending, greatest frequency, and most recent purchases. They should receive loyalty rewards and personalized offers to protect profitable relationships.</p>
+</section>
 </section>
 <section id="data-and-customer-level-feature-construction" class="level1">
 <h1>3. Data and Customer-Level Feature Construction</h1>
-<p>The analysis uses household-level customer data. Transactions were divided into a feature period and a holdout period.</p>
+<p>The feature period was January 1 through September 30, 2017. The holdout period was October 1 through December 31, 2017.</p>
 <div class="cell" data-tbl-cap="Analysis periods">
 <details class="code-fold">
 <summary>Code</summary>
@@ -331,8 +347,8 @@ window.Quarto = {
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  ),</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Definition =</span> <span class="fu">c</span>(</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"One household"</span>,</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"January 1 through September 30, 2017"</span>,</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"October 1 through December 31, 2017"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"January 1–September 30, 2017"</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"October 1–December 31, 2017"</span>,</span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Whether the household purchased during the holdout period"</span></span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -359,11 +375,11 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;">Feature period</td>
-<td style="text-align: left;">January 1 through September 30, 2017</td>
+<td style="text-align: left;">January 1–September 30, 2017</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Holdout period</td>
-<td style="text-align: left;">October 1 through December 31, 2017</td>
+<td style="text-align: left;">October 1–December 31, 2017</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Outcome</td>
@@ -373,9 +389,9 @@ window.Quarto = {
 </table>
 </div>
 </div>
-<p>The customer-level features include:</p>
+<p>The analysis created the following household-level features:</p>
 <ul>
-<li><code>recency</code>: days since the household’s last purchase during the feature period;</li>
+<li><code>recency</code>: number of days since the last purchase;</li>
 <li><code>frequency</code>: number of distinct baskets;</li>
 <li><code>monetary</code>: total spending;</li>
 <li><code>avg_basket</code>: average spending per basket;</li>
@@ -398,10 +414,10 @@ window.Quarto = {
 <span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(</span>
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">everything</span>(),</span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>      <span class="fu">list</span>(</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">median =</span> median,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">mean =</span> mean,</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">minimum =</span> min,</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">maximum =</span> max</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">Median =</span> median,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">Mean =</span> mean,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">Minimum =</span> min,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">Maximum =</span> max</span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>      )</span>
 <span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
@@ -419,10 +435,10 @@ window.Quarto = {
 <thead>
 <tr class="header">
 <th style="text-align: left;">Feature</th>
-<th style="text-align: right;">median</th>
-<th style="text-align: right;">mean</th>
-<th style="text-align: right;">minimum</th>
-<th style="text-align: right;">maximum</th>
+<th style="text-align: right;">Median</th>
+<th style="text-align: right;">Mean</th>
+<th style="text-align: right;">Minimum</th>
+<th style="text-align: right;">Maximum</th>
 </tr>
 </thead>
 <tbody>
@@ -472,23 +488,30 @@ window.Quarto = {
 </table>
 </div>
 </div>
+<p>The final modeling dataset contains 2,446 households. There were 2,327 households that returned during the holdout period and 142 households that did not return.</p>
 </section>
 <section id="pca-and-interpretation-of-customer-behavior-dimensions" class="level1">
 <h1>4. PCA and Interpretation of Customer-Behavior Dimensions</h1>
-<p>Because the behavioral variables were highly right-skewed, a <code>log1p</code> transformation was applied before standardizing the variables.</p>
+<p>The behavioral variables were highly right-skewed, so a <code>log1p</code> transformation was applied. The transformed variables were standardized using means and standard deviations calculated from the training data only.</p>
+<p>The training set contained 1,955 households and the testing set contained 491 households.</p>
 <div class="cell" data-tbl-cap="PCA explained variance">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>pca_variance <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Component =</span> <span class="fu">paste0</span>(<span class="st">"PC"</span>, <span class="fu">seq_along</span>(pca_result<span class="sc">$</span>sdev)),</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">Standard_deviation =</span> pca_result<span class="sc">$</span>sdev,</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Proportion_variance =</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="fu">sum</span>(pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>),</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Cumulative_variance =</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cumsum</span>(pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> <span class="fu">sum</span>(pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(pca_variance, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Component =</span> <span class="fu">paste0</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PC"</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">seq_along</span>(pca_result<span class="sc">$</span>sdev)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Standard_deviation =</span> pca_result<span class="sc">$</span>sdev,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Proportion_variance =</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">Cumulative_variance =</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cumsum</span>(pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(pca_result<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(pca_variance, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -510,19 +533,19 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">PC1</td>
-<td style="text-align: right;">2.056</td>
-<td style="text-align: right;">0.704</td>
-<td style="text-align: right;">0.704</td>
+<td style="text-align: right;">2.054</td>
+<td style="text-align: right;">0.703</td>
+<td style="text-align: right;">0.703</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">PC2</td>
-<td style="text-align: right;">1.031</td>
-<td style="text-align: right;">0.177</td>
+<td style="text-align: right;">1.037</td>
+<td style="text-align: right;">0.179</td>
 <td style="text-align: right;">0.882</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">PC3</td>
-<td style="text-align: right;">0.694</td>
+<td style="text-align: right;">0.692</td>
 <td style="text-align: right;">0.080</td>
 <td style="text-align: right;">0.962</td>
 </tr>
@@ -530,11 +553,11 @@ window.Quarto = {
 <td style="text-align: left;">PC4</td>
 <td style="text-align: right;">0.422</td>
 <td style="text-align: right;">0.030</td>
-<td style="text-align: right;">0.991</td>
+<td style="text-align: right;">0.992</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">PC5</td>
-<td style="text-align: right;">0.225</td>
+<td style="text-align: right;">0.221</td>
 <td style="text-align: right;">0.008</td>
 <td style="text-align: right;">1.000</td>
 </tr>
@@ -548,16 +571,24 @@ window.Quarto = {
 </table>
 </div>
 </div>
-<p>The first principal component explains approximately 70.5% of the total variation. The first three components explain approximately 96.2% of the total variation.</p>
+<p>The first three principal components explain approximately 96.2% of the variation in the training data:</p>
+<ul>
+<li>PC1 explains approximately 70.3%.</li>
+<li>PC2 explains approximately 17.9%.</li>
+<li>PC3 explains approximately 8.0%.</li>
+</ul>
 <div class="cell" data-tbl-cap="PCA loadings for the first three components">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pca_loadings <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">round</span>(pca_result<span class="sc">$</span>rotation[, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>], <span class="dv">3</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"Feature"</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(pca_loadings)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">round</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    pca_result<span class="sc">$</span>rotation[, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>],</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="dv">3</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"Feature"</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(pca_loadings)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -573,61 +604,73 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">recency</td>
-<td style="text-align: right;">0.338</td>
-<td style="text-align: right;">-0.404</td>
+<td style="text-align: right;">0.337</td>
+<td style="text-align: right;">0.408</td>
 <td style="text-align: right;">-0.845</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">frequency</td>
-<td style="text-align: right;">-0.430</td>
-<td style="text-align: right;">0.367</td>
-<td style="text-align: right;">-0.301</td>
+<td style="text-align: right;">-0.431</td>
+<td style="text-align: right;">-0.362</td>
+<td style="text-align: right;">-0.310</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">monetary</td>
 <td style="text-align: right;">-0.476</td>
-<td style="text-align: right;">-0.094</td>
-<td style="text-align: right;">-0.101</td>
+<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">-0.108</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">avg_basket</td>
-<td style="text-align: right;">-0.228</td>
-<td style="text-align: right;">-0.827</td>
-<td style="text-align: right;">0.321</td>
+<td style="text-align: right;">-0.223</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.324</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">product_diversity</td>
-<td style="text-align: right;">-0.472</td>
-<td style="text-align: right;">-0.078</td>
-<td style="text-align: right;">-0.160</td>
+<td style="text-align: right;">-0.473</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">-0.155</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">category_count</td>
-<td style="text-align: right;">-0.446</td>
-<td style="text-align: right;">-0.055</td>
-<td style="text-align: right;">-0.237</td>
+<td style="text-align: right;">-0.447</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">-0.221</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>PC1 represents overall customer engagement and value. It is associated with higher frequency, monetary spending, product diversity, and category breadth, while recency moves in the opposite direction.</p>
-<p>PC2 describes shopping style. Its strongest loading is average basket size, contrasting larger individual baskets with more frequent purchasing.</p>
-<p>PC3 is primarily related to recency. This component helps distinguish recently active customers from customers whose last purchase occurred farther in the past.</p>
+<p>PC1 primarily represents overall customer engagement and value. It is associated with frequency, monetary spending, product diversity, and category breadth.</p>
+<p>PC2 represents shopping style, particularly the relationship between basket size and purchase frequency.</p>
+<p>PC3 is primarily related to recency and helps distinguish recently active customers from customers whose last purchase occurred farther in the past.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_pca_ind</span>(</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  pca_result,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">geom =</span> <span class="st">"point"</span>,</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">"Households in PCA Space"</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  training_data,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> PC1,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> PC2</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>) <span class="sc">+</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.35</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> <span class="dv">1</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Households in PCA Space"</span>,</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"PC1"</span>,</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"PC2"</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="customer_segmentation-retention_files/figure-html/pca-plot-1.png" class="img-fluid figure-img" width="672"></p>
-<figcaption>Customer households represented using the first two principal components.</figcaption>
+<figcaption>Training households represented using the first two principal components.</figcaption>
 </figure>
 </div>
 </div>
@@ -635,18 +678,11 @@ window.Quarto = {
 </section>
 <section id="k-means-clustering-and-selection-of-k" class="level1">
 <h1>5. K-Means Clustering and Selection of <code>k</code></h1>
-<p>The first three principal components were used for clustering because they preserve approximately 96.2% of the total variation.</p>
+<p>K-means clustering was performed using the first three principal components. These components preserve approximately 96.2% of the variation in the training data.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_nbclust</span>(</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  cluster_data,</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  kmeans,</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"wss"</span>,</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">k.max =</span> <span class="dv">6</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>elbow_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -660,14 +696,7 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_nbclust</span>(</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  cluster_data,</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  kmeans,</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"silhouette"</span>,</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">k.max =</span> <span class="dv">6</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>silhouette_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -678,8 +707,8 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>The elbow and silhouette diagnostics suggest that two clusters provide the strongest statistical separation. However, three clusters were selected because they produce three useful and interpretable marketing groups: loyal, lapsed, and growth-oriented customers.</p>
-<p>The three-cluster solution was also stable across multiple random seeds. The same total within-cluster sum of squares, silhouette score, and cluster sizes were obtained across the tested seeds.</p>
+<p>The elbow and silhouette diagnostics supported a small number of clusters. A three-cluster solution was selected because it produced meaningful and actionable customer groups.</p>
+<p>The solution was also stable across the tested random seeds.</p>
 <div class="cell" data-tbl-cap="K-means stability across random seeds">
 <details class="code-fold">
 <summary>Code</summary>
@@ -709,143 +738,101 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">1</td>
-<td style="text-align: right;">5572.414</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">1197</td>
+<td style="text-align: right;">4487.931</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">294</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">918</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">42</td>
-<td style="text-align: right;">5572.414</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">1197</td>
+<td style="text-align: right;">4487.931</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">294</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">918</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">123</td>
-<td style="text-align: right;">5572.414</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">1197</td>
+<td style="text-align: right;">4487.931</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">294</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">918</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">2024</td>
-<td style="text-align: right;">5572.414</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">1197</td>
+<td style="text-align: right;">4487.931</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">294</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">918</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">999</td>
-<td style="text-align: right;">5572.414</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">1197</td>
+<td style="text-align: right;">4487.931</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">294</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">918</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">777</td>
-<td style="text-align: right;">5572.414</td>
-<td style="text-align: right;">0.322</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">1197</td>
+<td style="text-align: right;">4487.931</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">294</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">918</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<div class="cell" data-tbl-cap="Final cluster sizes">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>cluster_sizes <span class="ot">&lt;-</span> customer_pca <span class="sc">|&gt;</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(cluster) <span class="sc">|&gt;</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">percentage =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(cluster_sizes, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
-<caption>Final cluster sizes</caption>
-<thead>
-<tr class="header">
-<th style="text-align: left;">cluster</th>
-<th style="text-align: right;">n</th>
-<th style="text-align: right;">percentage</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">1</td>
-<td style="text-align: right;">1197</td>
-<td style="text-align: right;">0.489</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">2</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">0.132</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">3</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: right;">0.379</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p>The average silhouette score for the three-cluster solution was approximately 0.313. This represents moderate separation, but the clusters were stable and useful for marketing decisions.</p>
 </section>
 <section id="from-clusters-to-meaningful-business-segments" class="level1">
 <h1>6. From Clusters to Meaningful Business Segments</h1>
 <div class="cell" data-tbl-cap="Customer segment profiles">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>segment_table <span class="ot">&lt;-</span> allocation_summary <span class="sc">|&gt;</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">Segment =</span> <span class="fu">case_when</span>(</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as.character</span>(cluster) <span class="sc">==</span> <span class="st">"1"</span> <span class="sc">~</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"High-value loyal customers"</span>,</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as.character</span>(cluster) <span class="sc">==</span> <span class="st">"2"</span> <span class="sc">~</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Lapsed low-value customers"</span>,</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as.character</span>(cluster) <span class="sc">==</span> <span class="st">"3"</span> <span class="sc">~</span></span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Moderate-value growth customers"</span></span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Return rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(actual_return_rate, <span class="dv">3</span>),</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of customers</span><span class="st">`</span> <span class="ot">=</span> scales<span class="sc">::</span><span class="fu">percent</span>(percentage <span class="sc">/</span> <span class="dv">100</span>)</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    Segment,</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">Customers =</span> customers,</span>
-<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of customers</span><span class="st">`</span>,</span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median recency</span><span class="st">`</span> <span class="ot">=</span> median_recency,</span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median frequency</span><span class="st">`</span> <span class="ot">=</span> median_frequency,</span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median spending</span><span class="st">`</span> <span class="ot">=</span> median_monetary,</span>
-<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median basket</span><span class="st">`</span> <span class="ot">=</span> median_avg_basket,</span>
-<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median product diversity</span><span class="st">`</span> <span class="ot">=</span> median_product_diversity,</span>
-<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Return rate</span><span class="st">`</span></span>
-<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(segment_table, <span class="at">digits =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>segment_table <span class="ot">&lt;-</span> cluster_profile_final <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of customers</span><span class="st">`</span> <span class="ot">=</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>      scales<span class="sc">::</span><span class="fu">percent</span>(percentage <span class="sc">/</span> <span class="dv">100</span>),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Return rate</span><span class="st">`</span> <span class="ot">=</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">round</span>(return_rate, <span class="dv">3</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">Segment =</span> segment,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">Customers =</span> customers,</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Percent of customers</span><span class="st">`</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median recency</span><span class="st">`</span> <span class="ot">=</span> median_recency,</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median frequency</span><span class="st">`</span> <span class="ot">=</span> median_frequency,</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median spending</span><span class="st">`</span> <span class="ot">=</span> median_monetary,</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median basket</span><span class="st">`</span> <span class="ot">=</span> median_avg_basket,</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Median product diversity</span><span class="st">`</span> <span class="ot">=</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>      median_product_diversity,</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Return rate</span><span class="st">`</span>,</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Test customers</span><span class="st">`</span> <span class="ot">=</span> test_customers</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(segment_table, <span class="at">digits =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <caption>Customer segment profiles</caption>
 <colgroup>
-<col style="width: 19%">
-<col style="width: 6%">
+<col style="width: 15%">
+<col style="width: 5%">
 <col style="width: 12%">
+<col style="width: 8%">
 <col style="width: 9%">
-<col style="width: 10%">
 <col style="width: 9%">
 <col style="width: 8%">
-<col style="width: 15%">
-<col style="width: 7%">
+<col style="width: 14%">
+<col style="width: 6%">
+<col style="width: 8%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -858,57 +845,64 @@ window.Quarto = {
 <th style="text-align: right;">Median basket</th>
 <th style="text-align: right;">Median product diversity</th>
 <th style="text-align: right;">Return rate</th>
+<th style="text-align: right;">Test customers</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">High-value loyal customers</td>
-<td style="text-align: right;">1197</td>
-<td style="text-align: left;">49%</td>
+<td style="text-align: left;">Lapsed low-value customers</td>
+<td style="text-align: right;">296</td>
+<td style="text-align: left;">12.10%</td>
+<td style="text-align: right;">46.5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">101.16</td>
+<td style="text-align: right;">15.56</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">0.76</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">62</td>
-<td style="text-align: right;">1961.17</td>
-<td style="text-align: right;">31.94</td>
-<td style="text-align: right;">405</td>
-<td style="text-align: right;">0.99</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Lapsed low-value customers</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: left;">13%</td>
-<td style="text-align: right;">54</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">77.78</td>
-<td style="text-align: right;">14.62</td>
-<td style="text-align: right;">21</td>
-<td style="text-align: right;">0.74</td>
+<td style="text-align: left;">Growth-potential customers</td>
+<td style="text-align: right;">1081</td>
+<td style="text-align: left;">44.19%</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">554.69</td>
+<td style="text-align: right;">25.59</td>
+<td style="text-align: right;">148</td>
+<td style="text-align: right;">0.95</td>
+<td style="text-align: right;">338</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Moderate-value growth customers</td>
-<td style="text-align: right;">926</td>
-<td style="text-align: left;">38%</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">19</td>
-<td style="text-align: right;">459.78</td>
-<td style="text-align: right;">23.66</td>
-<td style="text-align: right;">124</td>
-<td style="text-align: right;">0.95</td>
+<td style="text-align: left;">High-value loyal customers</td>
+<td style="text-align: right;">1069</td>
+<td style="text-align: left;">43.70%</td>
+<td style="text-align: right;">2.0</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">1923.41</td>
+<td style="text-align: right;">31.42</td>
+<td style="text-align: right;">395</td>
+<td style="text-align: right;">0.98</td>
+<td style="text-align: right;">151</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<section id="high-value-loyal-customers" class="level2">
-<h2 class="anchored" data-anchor-id="high-value-loyal-customers">High-value loyal customers</h2>
-<p>This group contains frequent and recent shoppers with the highest median spending. Their predicted and actual return rates are approximately 99.2%. The recommended strategy is to protect the relationship through loyalty rewards, personalized recommendations, and relevant offers.</p>
+<section id="lapsed-low-value-customers-1" class="level2">
+<h2 class="anchored" data-anchor-id="lapsed-low-value-customers-1">Lapsed low-value customers</h2>
+<p>This segment contains 296 households, or approximately 12.1% of all households. Its median recency is 46.5 days, median frequency is 5 purchases, and median spending is approximately $101. Its return rate is 76.0%.</p>
+<p>This segment should receive low-cost reminders and limited win-back tests.</p>
 </section>
-<section id="lapsed-low-value-customers" class="level2">
-<h2 class="anchored" data-anchor-id="lapsed-low-value-customers">Lapsed low-value customers</h2>
-<p>This group has the highest median recency, lowest frequency, lowest spending, and lowest product diversity. Its return rate is approximately 73.7%. Expensive outreach is unlikely to be efficient, so marketing should focus on low-cost reminders and small win-back experiments.</p>
+<section id="growth-potential-customers-1" class="level2">
+<h2 class="anchored" data-anchor-id="growth-potential-customers-1">Growth-potential customers</h2>
+<p>This segment contains 1,081 households, or approximately 44.2% of all households. Its median recency is 8 days, median frequency is 22 purchases, and median spending is approximately $555. Its return rate is 95.0%.</p>
+<p>This segment represents the main growth opportunity because customers already show meaningful engagement but still have room to increase their value.</p>
 </section>
-<section id="moderate-value-growth-customers" class="level2">
-<h2 class="anchored" data-anchor-id="moderate-value-growth-customers">Moderate-value growth customers</h2>
-<p>This group has moderate spending, frequency, and recency. Its return rate is approximately 94.8%. These customers are the main growth opportunity because they already show engagement but may increase their value through cross-selling, product recommendations, and targeted promotions.</p>
+<section id="high-value-loyal-customers-1" class="level2">
+<h2 class="anchored" data-anchor-id="high-value-loyal-customers-1">High-value loyal customers</h2>
+<p>This segment contains 1,069 households, or approximately 43.7% of all households. Its median recency is 2 days, median frequency is 62 purchases, and median spending is approximately $1,923. Its return rate is 98.4%.</p>
+<p>This segment should receive loyalty rewards and personalized offers to protect profitable relationships.</p>
 </section>
 </section>
 <section id="logistic-regression-for-future-return" class="level1">
@@ -917,6 +911,7 @@ window.Quarto = {
 <blockquote class="blockquote">
 <p>Given information available at the end of the feature period, what is the probability that a household will make at least one purchase during the holdout period?</p>
 </blockquote>
+<p>The models were trained using 1,955 households and evaluated using 491 unseen test households.</p>
 <p>Three models were compared:</p>
 <ol type="1">
 <li>Behavioral variables</li>
@@ -926,7 +921,7 @@ window.Quarto = {
 <div class="cell" data-tbl-cap="ROC-AUC comparison across models">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(model_auc_results, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(model_auc_results, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -940,35 +935,34 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Behavioral variables</td>
-<td style="text-align: right;">0.875</td>
+<td style="text-align: right;">0.924</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">PCA scores</td>
-<td style="text-align: right;">0.876</td>
+<td style="text-align: right;">0.921</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">PCA scores plus clusters</td>
-<td style="text-align: right;">0.876</td>
+<td style="text-align: right;">0.923</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>The PCA-plus-cluster model was selected as the final model. PCA was useful because the original behavioral model had severe multicollinearity. Frequency, monetary spending, average basket size, and product diversity measure overlapping aspects of customer activity.</p>
-<div class="cell" data-tbl-cap="Confusion matrix for the final model">
+<p>The behavioral model had an ROC-AUC of 0.924, the PCA model had an ROC-AUC of 0.921, and the PCA-plus-cluster model had an ROC-AUC of 0.923.</p>
+<p>The PCA-only model was selected as the final predictive model because it performed almost as well as the other models while avoiding the severe multicollinearity present in the original behavioral model.</p>
+<div class="cell" data-tbl-cap="Confusion matrix for the final PCA model">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>confusion_matrix <span class="ot">&lt;-</span> <span class="fu">conf_mat</span>(</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  testing_predictions,</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">truth =</span> retained,</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimate =</span> predicted_class</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(<span class="fu">as.data.frame</span>(confusion_matrix<span class="sc">$</span>table))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.data.frame</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    final_confusion_matrix<span class="sc">$</span>table</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Confusion matrix for the final model</caption>
+<caption>Confusion matrix for the final PCA model</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Prediction</th>
@@ -980,17 +974,17 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;">no</td>
 <td style="text-align: left;">no</td>
-<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">yes</td>
 <td style="text-align: left;">no</td>
-<td style="text-align: right;">24</td>
+<td style="text-align: right;">28</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">no</td>
 <td style="text-align: left;">yes</td>
-<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">yes</td>
@@ -1001,42 +995,26 @@ window.Quarto = {
 </table>
 </div>
 </div>
-<div class="cell" data-tbl-cap="Final model evaluation metrics">
+<p>The final PCA model correctly identified most returning households but had more difficulty identifying the smaller group of households that did not return.</p>
+<div class="cell" data-tbl-cap="Final PCA model evaluation metrics">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>model_metrics <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sens</span>(</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    testing_predictions,</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">truth =</span> retained,</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate =</span> predicted_class,</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">event_level =</span> <span class="st">"second"</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  ),</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spec</span>(</span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    testing_predictions,</span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">truth =</span> retained,</span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate =</span> predicted_class,</span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">event_level =</span> <span class="st">"second"</span></span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  ),</span>
-<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ppv</span>(</span>
-<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    testing_predictions,</span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">truth =</span> retained,</span>
-<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate =</span> predicted_class,</span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">event_level =</span> <span class="st">"second"</span></span>
-<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>  ),</span>
-<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">roc_auc</span>(</span>
-<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>    testing_predictions,</span>
-<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">truth =</span> retained,</span>
-<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>    predicted_probability,</span>
-<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">event_level =</span> <span class="st">"second"</span></span>
-<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(.metric, .estimate)</span>
-<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(model_metrics, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>model_metrics <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  final_sensitivity,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  final_specificity,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  final_precision,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  final_auc</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    .metric,</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    .estimate</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(model_metrics, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Final model evaluation metrics</caption>
+<caption>Final PCA model evaluation metrics</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">.metric</th>
@@ -1046,29 +1024,68 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">sens</td>
-<td style="text-align: right;">0.989</td>
+<td style="text-align: right;">0.993</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">spec</td>
-<td style="text-align: right;">0.200</td>
+<td style="text-align: right;">0.152</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">ppv</td>
-<td style="text-align: right;">0.950</td>
+<td style="text-align: right;">0.942</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">roc_auc</td>
-<td style="text-align: right;">0.876</td>
+<td style="text-align: right;">0.921</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>At the default cutoff of 0.50, the model has high sensitivity and precision but lower specificity. This occurs partly because most households in the data returned during the holdout period.</p>
+<p>The final PCA model achieved:</p>
+<ul>
+<li>ROC-AUC: 0.921</li>
+<li>Sensitivity: 0.993</li>
+<li>Specificity: 0.152</li>
+<li>Precision: 0.942</li>
+</ul>
+<p>The low specificity is partly caused by the high overall return rate. Most households in the data returned during the holdout period.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>roc_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="customer_segmentation-retention_files/figure-html/roc-curve-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>ROC curve for the final PCA retention model.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The ROC curve is substantially above the diagonal reference line. This indicates strong ability to distinguish households that returned from households that did not return.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>calibration_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="customer_segmentation-retention_files/figure-html/calibration-plot-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Calibration plot for the final PCA retention model.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The calibration plot shows that predicted probabilities are generally close to observed return rates, especially among high-probability customers. The model somewhat overpredicts return rates in some lower-probability groups.</p>
+<section id="probability-cutoffs" class="level2">
+<h2 class="anchored" data-anchor-id="probability-cutoffs">Probability Cutoffs</h2>
 <div class="cell" data-tbl-cap="Model performance under different probability cutoffs">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(cutoff_results, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(cutoff_results, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -1086,98 +1103,67 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">0.5</td>
-<td style="text-align: right;">479</td>
-<td style="text-align: right;">0.941</td>
-<td style="text-align: right;">0.989</td>
-<td style="text-align: right;">0.200</td>
-<td style="text-align: right;">0.950</td>
+<td style="text-align: right;">483</td>
+<td style="text-align: right;">0.937</td>
+<td style="text-align: right;">0.993</td>
+<td style="text-align: right;">0.152</td>
+<td style="text-align: right;">0.942</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">0.6</td>
-<td style="text-align: right;">476</td>
-<td style="text-align: right;">0.935</td>
-<td style="text-align: right;">0.983</td>
-<td style="text-align: right;">0.200</td>
-<td style="text-align: right;">0.950</td>
+<td style="text-align: right;">475</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.980</td>
+<td style="text-align: right;">0.212</td>
+<td style="text-align: right;">0.945</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">0.7</td>
-<td style="text-align: right;">467</td>
-<td style="text-align: right;">0.937</td>
-<td style="text-align: right;">0.974</td>
-<td style="text-align: right;">0.367</td>
-<td style="text-align: right;">0.959</td>
+<td style="text-align: right;">468</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.972</td>
+<td style="text-align: right;">0.303</td>
+<td style="text-align: right;">0.951</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">0.8</td>
 <td style="text-align: right;">450</td>
-<td style="text-align: right;">0.918</td>
-<td style="text-align: right;">0.946</td>
-<td style="text-align: right;">0.500</td>
-<td style="text-align: right;">0.967</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.943</td>
+<td style="text-align: right;">0.455</td>
+<td style="text-align: right;">0.960</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">0.9</td>
-<td style="text-align: right;">412</td>
-<td style="text-align: right;">0.857</td>
-<td style="text-align: right;">0.872</td>
-<td style="text-align: right;">0.633</td>
-<td style="text-align: right;">0.973</td>
+<td style="text-align: right;">416</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.884</td>
+<td style="text-align: right;">0.667</td>
+<td style="text-align: right;">0.974</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>A cutoff of 0.80 provides a reasonable compromise. It produces approximately 94.6% sensitivity, 50.0% specificity, and 96.7% precision. A higher cutoff would identify customers more selectively but would miss more customers who eventually return.</p>
-<div class="cell">
+<p>At a cutoff of 0.50, the model identifies almost all returning households but has low specificity.</p>
+<p>At a cutoff of 0.90, the model becomes more selective:</p>
+<ul>
+<li>Sensitivity: 88.4%</li>
+<li>Specificity: 66.7%</li>
+<li>Precision: 97.4%</li>
+</ul>
+<p>The 0.90 cutoff may be useful when marketing resources are limited and the company wants to target customers with especially high predicted return probabilities.</p>
+</section>
+<section id="performance-by-segment" class="level2">
+<h2 class="anchored" data-anchor-id="performance-by-segment">Performance by Segment</h2>
+<div class="cell" data-tbl-cap="Final model performance by segment">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">roc_curve</span>(</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  testing_predictions,</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">truth =</span> retained,</span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  predicted_probability,</span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">event_level =</span> <span class="st">"second"</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>() <span class="sc">+</span></span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"ROC Curve for Customer Retention Model"</span></span>
-<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="customer_segmentation-retention_files/figure-html/roc-curve-1.png" class="img-fluid figure-img" width="672"></p>
-<figcaption>ROC curve for the final retention model.</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>calibration_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="customer_segmentation-retention_files/figure-html/calibration-plot-1.png" class="img-fluid figure-img" width="672"></p>
-<figcaption>Calibration plot for the final retention model.</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<p>The calibration points are generally close to the diagonal line, indicating that the predicted probabilities are reasonably calibrated. Some differences occur in the highest-probability groups, where the observed return rate varies slightly from the predicted rate.</p>
-<section id="model-performance-by-segment" class="level2">
-<h2 class="anchored" data-anchor-id="model-performance-by-segment">Model Performance by Segment</h2>
-<div class="cell" data-tbl-cap="Final model performance by customer segment">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(segment_results, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(segment_results, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Final model performance by customer segment</caption>
+<caption>Final model performance by segment</caption>
 <thead>
 <tr class="header">
 <th style="text-align: left;">cluster</th>
@@ -1189,155 +1175,159 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">1</td>
-<td style="text-align: right;">223</td>
-<td style="text-align: right;">0.996</td>
-<td style="text-align: right;">0.992</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.989</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">2</td>
-<td style="text-align: right;">70</td>
-<td style="text-align: right;">0.743</td>
-<td style="text-align: right;">0.737</td>
+<td style="text-align: right;">338</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.944</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">3</td>
-<td style="text-align: right;">197</td>
-<td style="text-align: right;">0.944</td>
-<td style="text-align: right;">0.952</td>
+<td style="text-align: right;">151</td>
+<td style="text-align: right;">0.934</td>
+<td style="text-align: right;">0.937</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>The model performs similarly across the proposed segments. Predicted and actual return rates are close for all three groups. This supports using the model alongside the business segmentation.</p>
+<p>The segment-specific test results should be interpreted cautiously because only two test households were assigned to the lapsed low-value segment after test households were assigned to the nearest training cluster center.</p>
+<p>The overall test-set evaluation is more reliable because it is based on all 491 held-out households.</p>
 </section>
 <section id="multicollinearity" class="level2">
 <h2 class="anchored" data-anchor-id="multicollinearity">Multicollinearity</h2>
 <div class="cell" data-tbl-cap="Multicollinearity results">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>behavior_vif_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  car<span class="sc">::</span><span class="fu">vif</span>(model_behavior)</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"Variable"</span>)</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>final_gvif_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  car<span class="sc">::</span><span class="fu">vif</span>(model_final)</span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"Variable"</span>)</span>
-<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(behavior_vif_table, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>behavior_vif_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  behavior_vif</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"Variable"</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>final_vif_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  final_vif</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"Variable"</span>)</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(behavior_vif_table, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
 <tr class="header">
 <th style="text-align: left;">Variable</th>
-<th style="text-align: right;">car::vif(model_behavior)</th>
+<th style="text-align: right;">behavior_vif</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">log1p(recency)</td>
-<td style="text-align: right;">1.622</td>
+<td style="text-align: right;">1.649</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">log1p(frequency)</td>
-<td style="text-align: right;">174.128</td>
+<td style="text-align: right;">167.232</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">log1p(monetary)</td>
-<td style="text-align: right;">275.145</td>
+<td style="text-align: right;">262.289</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">log1p(avg_basket)</td>
-<td style="text-align: right;">67.748</td>
+<td style="text-align: right;">67.349</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">log1p(product_diversity)</td>
-<td style="text-align: right;">12.511</td>
+<td style="text-align: right;">12.756</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">log1p(category_count)</td>
-<td style="text-align: right;">5.700</td>
+<td style="text-align: right;">6.031</td>
 </tr>
 </tbody>
 </table>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(final_gvif_table, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(final_vif_table, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
 <tr class="header">
 <th style="text-align: left;">Variable</th>
-<th style="text-align: right;">GVIF</th>
-<th style="text-align: right;">Df</th>
-<th style="text-align: right;">GVIF^(1/(2*Df))</th>
+<th style="text-align: right;">final_vif</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">PC1</td>
-<td style="text-align: right;">4.415</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">2.101</td>
+<td style="text-align: right;">1.093</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">PC2</td>
-<td style="text-align: right;">1.100</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">1.049</td>
+<td style="text-align: right;">1.074</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">PC3</td>
-<td style="text-align: right;">1.080</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">1.039</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">cluster</td>
-<td style="text-align: right;">4.270</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">1.437</td>
+<td style="text-align: right;">1.024</td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>Multicollinearity results</p>
 </div>
-<p>The original behavioral model showed severe multicollinearity. Several VIF values exceeded 10, including very high values for frequency, monetary spending, and average basket size.</p>
-<p>The PCA-plus-cluster model had adjusted GVIF values between approximately 1.04 and 2.10. This indicates that PCA substantially reduced the multicollinearity problem. Therefore, the PCA-plus-cluster model is preferred for the final analysis.</p>
+<p>The original behavioral-variable model showed severe multicollinearity. Frequency, monetary spending, average basket size, and product diversity measure overlapping aspects of customer engagement.</p>
+<p>The PCA model resolved this problem. Its VIF values were approximately:</p>
+<ul>
+<li>PC1: 1.09</li>
+<li>PC2: 1.07</li>
+<li>PC3: 1.02</li>
+</ul>
 </section>
 </section>
 <section id="limitations-and-experiment-design" class="level1">
 <h1>8. Limitations and Experiment Design</h1>
-<p>The historical data can describe customer behavior and predict future return, but it cannot prove that a marketing campaign caused additional purchases. The allocation should therefore be viewed as an evidence-based starting strategy rather than a proven optimal solution.</p>
-<p>To test the strategy:</p>
+<p>The historical data can describe customer behavior and predict future return, but it cannot prove that the marketing allocation causes additional purchases.</p>
+<p>The budget recommendation is therefore an evidence-based strategy rather than a proven optimal allocation.</p>
+<p>To test the strategy, customers should be randomly divided within each segment into treatment and control groups.</p>
 <ol type="1">
-<li>Randomly divide customers within each segment into treatment and control groups.</li>
-<li>Give the treatment group the assigned marketing campaign.</li>
-<li>Give the control group no additional campaign.</li>
-<li>Measure purchase rate, spending, revenue, and profit after the campaign.</li>
-<li>Compare the treatment and control groups within each segment.</li>
+<li>The treatment group receives the assigned marketing campaign.</li>
+<li>The control group receives no additional campaign.</li>
+<li>Purchase rates, spending, revenue, and profit are measured after the campaign.</li>
+<li>Treatment and control results are compared within each segment.</li>
 </ol>
 <p>The incremental purchase effect can be calculated as:</p>
-<p><span class="math display">\[\text{Incremental purchase effect}=\text{Treatment purchase rate}-\text{Control purchase rate}\]</span></p>
-<p>The campaign should be considered successful if treatment customers generate enough additional profit to exceed the marketing cost.</p>
+<p><span class="math display">\[
+\text{Incremental purchase effect}
+=
+\text{Treatment purchase rate}
+-
+\text{Control purchase rate}
+\]</span></p>
+<p>The campaign should be considered successful if the additional profit generated by the treatment group exceeds the marketing cost.</p>
 </section>
 <section id="conclusion" class="level1">
 <h1>9. Conclusion</h1>
-<p>The analysis identified three actionable customer segments. High-value loyal customers should receive relationship-protection marketing. Moderate-value growth customers should receive the largest investment because they have meaningful value and room to grow. Lapsed low-value customers should receive low-cost communication and limited win-back testing.</p>
-<p>The PCA-plus-cluster logistic regression model performed well, with a ROC-AUC of approximately 0.876. PCA also resolved the severe multicollinearity present in the original behavioral-variable model.</p>
-<p>The recommended $1,000,000 allocation is:</p>
+<p>The analysis identified three actionable customer segments:</p>
 <ul>
-<li>$350,000 for high-value loyal customers;</li>
-<li>$550,000 for moderate-value growth customers;</li>
-<li>$100,000 for lapsed low-value customers.</li>
+<li>Lapsed low-value customers</li>
+<li>Growth-potential customers</li>
+<li>High-value loyal customers</li>
 </ul>
-<p>A randomized treatment-control experiment is required to determine whether this spending creates incremental purchases and profitable returns.</p>
+<p>The final PCA model achieved an ROC-AUC of approximately 0.921 on unseen test households. PCA also resolved the severe multicollinearity found in the original behavioral-variable model.</p>
+<p>The recommended allocation is:</p>
+<ul>
+<li>$100,000 for lapsed low-value customers</li>
+<li>$550,000 for growth-potential customers</li>
+<li>$350,000 for high-value loyal customers</li>
+</ul>
+<p>The growth-potential segment receives the largest allocation because it has meaningful customer value and room for increased engagement. High-value loyal customers receive protection through loyalty marketing, while lapsed low-value customers receive lower-cost outreach.</p>
+<p>A randomized treatment-control experiment is needed to determine whether the marketing spending causes additional purchases and produces profitable returns.</p>
 </section>
 
 </main>
