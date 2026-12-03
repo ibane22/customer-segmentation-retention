@@ -1,0 +1,506 @@
+---
+title: "Customer Segmentation, Retention Modeling, and Marketing Allocation"
+author: "Ivan Plasencia"
+format:
+  html:
+    toc: true
+    code-fold: true
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+
+library(tidyverse)
+library(tidymodels)
+library(factoextra)
+library(cluster)
+library(knitr)
+library(car)
+library(scales)
+
+# Prevent plots and printed output from appearing during setup
+invisible(grDevices::pdf(NULL))
+
+invisible(capture.output(
+  source(
+    "01_data_preparation_pca_clustering.R",
+    print.eval = FALSE
+  )
+))
+
+invisible(capture.output(
+  source(
+    "03_logistic_regression.R",
+    print.eval = FALSE
+  )
+))
+
+invisible(capture.output(
+  source(
+    "04_budget_allocation.R",
+    print.eval = FALSE
+  )
+))
+
+invisible(grDevices::dev.off())
+```
+
+# 1. Executive Summary
+
+This project analyzes household shopping behavior using the Complete Journey grocery dataset. The goal is to identify valuable customers, customers with growth potential, and customers for whom expensive marketing is unlikely to be worthwhile.
+
+The analysis uses:
+
+- January 1 through September 30, 2017 as the feature period.
+- October 1 through December 31, 2017 as the holdout period.
+- One household as the unit of analysis.
+- Whether the household returned during the holdout period as the outcome.
+
+Three customer segments were identified:
+
+- High-value loyal customers
+- Lapsed low-value customers
+- Moderate-value growth customers
+
+The final PCA-plus-cluster logistic regression model had a ROC-AUC of approximately `r round(model_auc_results$roc_auc[3], 3)`. The model was reasonably calibrated and showed acceptable multicollinearity after PCA transformation.
+
+The recommended \$1,000,000 marketing allocation gives the largest amount to moderate-value growth customers because they have meaningful historical value and room for increased engagement.
+
+# 2. Marketing Strategy and Budget Allocation
+
+```{r}
+#| label: budget-table
+#| tbl-cap: "Recommended $1 million marketing allocation"
+
+budget_report <- budget_table |>
+  mutate(
+    `Predicted return rate` = round(average_predicted_return, 3),
+    `Percent of budget` = scales::percent(percent_budget),
+    Allocation = scales::dollar(allocation),
+    Justification = case_when(
+      str_detect(segment, "High-value") ~
+        "Protect valuable relationships, but avoid excessive discounts because these customers are already highly likely to return.",
+      str_detect(segment, "Lapsed") ~
+        "Use inexpensive automated reminders and limited win-back tests because historical value and return probability are low.",
+      str_detect(segment, "Moderate") ~
+        "Invest in promotions and cross-selling because this group has meaningful value and the greatest opportunity for growth."
+    )
+  ) |>
+  select(
+    Segment = segment,
+    Customers = customers,
+    `Predicted return rate`,
+    `Value measure` = value_measure,
+    `Marketing action` = marketing_action,
+    Allocation,
+    `Percent of budget`,
+    Justification
+  )
+
+kable(budget_report)
+```
+
+The budget is not divided equally because the segments differ in customer value, shopping activity, recency, and expected marketing opportunity.
+
+The high-value loyal group receives \$350,000. These customers have a median historical spending level of approximately \$1,961 and a predicted return rate of approximately 99.2%. They should receive loyalty rewards and personalized offers, but they do not receive the largest allocation because they are already very likely to return.
+
+The moderate-value growth group receives \$550,000. These customers have a median spending level of approximately \$460 and a predicted return rate of approximately 94.8%. They have meaningful value but more room to increase frequency, basket size, and product breadth. This makes them the primary growth opportunity.
+
+The lapsed low-value group receives \$100,000. These customers have the lowest historical spending and the lowest predicted return rate. Expensive marketing may not be profitable, so this group should receive low-cost reminders and limited win-back experiments.
+
+# 3. Data and Customer-Level Feature Construction
+
+The analysis uses household-level customer data. Transactions were divided into a feature period and a holdout period.
+
+```{r}
+#| label: data-periods
+#| tbl-cap: "Analysis periods"
+
+period_table <- tibble(
+  Element = c(
+    "Unit of analysis",
+    "Feature period",
+    "Holdout period",
+    "Outcome"
+  ),
+  Definition = c(
+    "One household",
+    "January 1 through September 30, 2017",
+    "October 1 through December 31, 2017",
+    "Whether the household purchased during the holdout period"
+  )
+)
+
+kable(period_table)
+```
+
+The customer-level features include:
+
+- `recency`: days since the household's last purchase during the feature period;
+- `frequency`: number of distinct baskets;
+- `monetary`: total spending;
+- `avg_basket`: average spending per basket;
+- `product_diversity`: number of distinct products purchased;
+- `category_count`: number of departments purchased.
+
+```{r}
+#| label: feature-summary
+#| tbl-cap: "Summary of customer-level behavioral features"
+
+feature_summary <- customer_features |>
+  select(
+    recency,
+    frequency,
+    monetary,
+    avg_basket,
+    product_diversity,
+    category_count
+  ) |>
+  summarise(
+    across(
+      everything(),
+      list(
+        median = median,
+        mean = mean,
+        minimum = min,
+        maximum = max
+      )
+    )
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = c("Feature", ".value"),
+    names_sep = "_(?=[^_]+$)"
+  )
+
+kable(feature_summary, digits = 2)
+```
+
+# 4. PCA and Interpretation of Customer-Behavior Dimensions
+
+Because the behavioral variables were highly right-skewed, a `log1p` transformation was applied before standardizing the variables.
+
+```{r}
+#| label: pca-variance
+#| tbl-cap: "PCA explained variance"
+
+pca_variance <- tibble(
+  Component = paste0("PC", seq_along(pca_result$sdev)),
+  Standard_deviation = pca_result$sdev,
+  Proportion_variance =
+    pca_result$sdev^2 / sum(pca_result$sdev^2),
+  Cumulative_variance =
+    cumsum(pca_result$sdev^2) / sum(pca_result$sdev^2)
+)
+
+kable(pca_variance, digits = 3)
+```
+
+The first principal component explains approximately 70.5% of the total variation. The first three components explain approximately 96.2% of the total variation.
+
+```{r}
+#| label: pca-loadings
+#| tbl-cap: "PCA loadings for the first three components"
+
+pca_loadings <- as.data.frame(
+  round(pca_result$rotation[, 1:3], 3)
+) |>
+  rownames_to_column("Feature")
+
+kable(pca_loadings)
+```
+
+PC1 represents overall customer engagement and value. It is associated with higher frequency, monetary spending, product diversity, and category breadth, while recency moves in the opposite direction.
+
+PC2 describes shopping style. Its strongest loading is average basket size, contrasting larger individual baskets with more frequent purchasing.
+
+PC3 is primarily related to recency. This component helps distinguish recently active customers from customers whose last purchase occurred farther in the past.
+
+```{r}
+#| label: pca-plot
+#| fig-cap: "Customer households represented using the first two principal components."
+
+fviz_pca_ind(
+  pca_result,
+  geom = "point",
+  title = "Households in PCA Space"
+)
+```
+
+# 5. K-Means Clustering and Selection of `k`
+
+The first three principal components were used for clustering because they preserve approximately 96.2% of the total variation.
+
+```{r}
+#| label: elbow-plot
+#| fig-cap: "Elbow plot for selecting the number of clusters."
+
+set.seed(123)
+
+fviz_nbclust(
+  cluster_data,
+  kmeans,
+  method = "wss",
+  k.max = 6
+)
+```
+
+```{r}
+#| label: silhouette-plot
+#| fig-cap: "Silhouette plot for selecting the number of clusters."
+
+set.seed(123)
+
+fviz_nbclust(
+  cluster_data,
+  kmeans,
+  method = "silhouette",
+  k.max = 6
+)
+```
+
+The elbow and silhouette diagnostics suggest that two clusters provide the strongest statistical separation. However, three clusters were selected because they produce three useful and interpretable marketing groups: loyal, lapsed, and growth-oriented customers.
+
+The three-cluster solution was also stable across multiple random seeds. The same total within-cluster sum of squares, silhouette score, and cluster sizes were obtained across the tested seeds.
+
+```{r}
+#| label: cluster-stability
+#| tbl-cap: "K-means stability across random seeds"
+
+kable(seed_results, digits = 3)
+```
+
+```{r}
+#| label: cluster-sizes
+#| tbl-cap: "Final cluster sizes"
+
+cluster_sizes <- customer_pca |>
+  count(cluster) |>
+  mutate(
+    percentage = n / sum(n)
+  )
+
+kable(cluster_sizes, digits = 3)
+```
+
+# 6. From Clusters to Meaningful Business Segments
+
+```{r}
+#| label: segmentation-table
+#| tbl-cap: "Customer segment profiles"
+
+segment_table <- allocation_summary |>
+  mutate(
+    Segment = case_when(
+      as.character(cluster) == "1" ~
+        "High-value loyal customers",
+      as.character(cluster) == "2" ~
+        "Lapsed low-value customers",
+      as.character(cluster) == "3" ~
+        "Moderate-value growth customers"
+    ),
+    `Return rate` = round(actual_return_rate, 3),
+    `Percent of customers` = scales::percent(percentage / 100)
+  ) |>
+  select(
+    Segment,
+    Customers = customers,
+    `Percent of customers`,
+    `Median recency` = median_recency,
+    `Median frequency` = median_frequency,
+    `Median spending` = median_monetary,
+    `Median basket` = median_avg_basket,
+    `Median product diversity` = median_product_diversity,
+    `Return rate`
+  )
+
+kable(segment_table, digits = 2)
+```
+
+## High-value loyal customers
+
+This group contains frequent and recent shoppers with the highest median spending. Their predicted and actual return rates are approximately 99.2%. The recommended strategy is to protect the relationship through loyalty rewards, personalized recommendations, and relevant offers.
+
+## Lapsed low-value customers
+
+This group has the highest median recency, lowest frequency, lowest spending, and lowest product diversity. Its return rate is approximately 73.7%. Expensive outreach is unlikely to be efficient, so marketing should focus on low-cost reminders and small win-back experiments.
+
+## Moderate-value growth customers
+
+This group has moderate spending, frequency, and recency. Its return rate is approximately 94.8%. These customers are the main growth opportunity because they already show engagement but may increase their value through cross-selling, product recommendations, and targeted promotions.
+
+# 7. Logistic Regression for Future Return
+
+The prediction question is:
+
+> Given information available at the end of the feature period, what is the probability that a household will make at least one purchase during the holdout period?
+
+Three models were compared:
+
+1.  Behavioral variables
+2.  PCA scores
+3.  PCA scores plus cluster membership
+
+```{r}
+#| label: auc-results
+#| tbl-cap: "ROC-AUC comparison across models"
+
+kable(model_auc_results, digits = 3)
+```
+
+The PCA-plus-cluster model was selected as the final model. PCA was useful because the original behavioral model had severe multicollinearity. Frequency, monetary spending, average basket size, and product diversity measure overlapping aspects of customer activity.
+
+```{r}
+#| label: confusion-matrix
+#| tbl-cap: "Confusion matrix for the final model"
+
+confusion_matrix <- conf_mat(
+  testing_predictions,
+  truth = retained,
+  estimate = predicted_class
+)
+
+kable(as.data.frame(confusion_matrix$table))
+```
+
+```{r}
+#| label: model-metrics
+#| tbl-cap: "Final model evaluation metrics"
+
+model_metrics <- bind_rows(
+  sens(
+    testing_predictions,
+    truth = retained,
+    estimate = predicted_class,
+    event_level = "second"
+  ),
+  spec(
+    testing_predictions,
+    truth = retained,
+    estimate = predicted_class,
+    event_level = "second"
+  ),
+  ppv(
+    testing_predictions,
+    truth = retained,
+    estimate = predicted_class,
+    event_level = "second"
+  ),
+  roc_auc(
+    testing_predictions,
+    truth = retained,
+    predicted_probability,
+    event_level = "second"
+  )
+) |>
+  select(.metric, .estimate)
+
+kable(model_metrics, digits = 3)
+```
+
+At the default cutoff of 0.50, the model has high sensitivity and precision but lower specificity. This occurs partly because most households in the data returned during the holdout period.
+
+```{r}
+#| label: cutoff-results
+#| tbl-cap: "Model performance under different probability cutoffs"
+
+kable(cutoff_results, digits = 3)
+```
+
+A cutoff of 0.80 provides a reasonable compromise. It produces approximately 94.6% sensitivity, 50.0% specificity, and 96.7% precision. A higher cutoff would identify customers more selectively but would miss more customers who eventually return.
+
+```{r}
+#| label: roc-curve
+#| fig-cap: "ROC curve for the final retention model."
+
+roc_curve(
+  testing_predictions,
+  truth = retained,
+  predicted_probability,
+  event_level = "second"
+) |>
+  autoplot() +
+  labs(
+    title = "ROC Curve for Customer Retention Model"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| label: calibration-plot
+#| fig-cap: "Calibration plot for the final retention model."
+
+calibration_plot
+```
+
+The calibration points are generally close to the diagonal line, indicating that the predicted probabilities are reasonably calibrated. Some differences occur in the highest-probability groups, where the observed return rate varies slightly from the predicted rate.
+
+## Model Performance by Segment
+
+```{r}
+#| label: segment-performance
+#| tbl-cap: "Final model performance by customer segment"
+
+kable(segment_results, digits = 3)
+```
+
+The model performs similarly across the proposed segments. Predicted and actual return rates are close for all three groups. This supports using the model alongside the business segmentation.
+
+## Multicollinearity
+
+```{r}
+#| label: vif-results
+#| tbl-cap: "Multicollinearity results"
+
+behavior_vif_table <- as.data.frame(
+  car::vif(model_behavior)
+) |>
+  rownames_to_column("Variable")
+
+final_gvif_table <- as.data.frame(
+  car::vif(model_final)
+) |>
+  rownames_to_column("Variable")
+
+kable(behavior_vif_table, digits = 3)
+kable(final_gvif_table, digits = 3)
+```
+
+The original behavioral model showed severe multicollinearity. Several VIF values exceeded 10, including very high values for frequency, monetary spending, and average basket size.
+
+The PCA-plus-cluster model had adjusted GVIF values between approximately 1.04 and 2.10. This indicates that PCA substantially reduced the multicollinearity problem. Therefore, the PCA-plus-cluster model is preferred for the final analysis.
+
+# 8. Limitations and Experiment Design
+
+The historical data can describe customer behavior and predict future return, but it cannot prove that a marketing campaign caused additional purchases. The allocation should therefore be viewed as an evidence-based starting strategy rather than a proven optimal solution.
+
+To test the strategy:
+
+1.  Randomly divide customers within each segment into treatment and control groups.
+2.  Give the treatment group the assigned marketing campaign.
+3.  Give the control group no additional campaign.
+4.  Measure purchase rate, spending, revenue, and profit after the campaign.
+5.  Compare the treatment and control groups within each segment.
+
+The incremental purchase effect can be calculated as:
+
+$$\text{Incremental purchase effect}=\text{Treatment purchase rate}-\text{Control purchase rate}$$
+
+The campaign should be considered successful if treatment customers generate enough additional profit to exceed the marketing cost.
+
+# 9. Conclusion
+
+The analysis identified three actionable customer segments. High-value loyal customers should receive relationship-protection marketing. Moderate-value growth customers should receive the largest investment because they have meaningful value and room to grow. Lapsed low-value customers should receive low-cost communication and limited win-back testing.
+
+The PCA-plus-cluster logistic regression model performed well, with a ROC-AUC of approximately `r round(model_auc_results$roc_auc[3], 3)`. PCA also resolved the severe multicollinearity present in the original behavioral-variable model.
+
+The recommended \$1,000,000 allocation is:
+
+- \$350,000 for high-value loyal customers;
+- \$550,000 for moderate-value growth customers;
+- \$100,000 for lapsed low-value customers.
+
+A randomized treatment-control experiment is required to determine whether this spending creates incremental purchases and profitable returns.
